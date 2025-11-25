@@ -24,26 +24,30 @@
     "cheerio": "^1.0.0",
     "consola": "^3.2.3",
     "discord-player": "^7.1.0",
-    "discord-player-youtubei": "^1.4.6",
+    "discord-player-deezer": "^2.5.0",
+    "discord-player-googlevideo": "^0.1.2",
+    "discord-player-spotify": "^1.1.7",
+    "discord-player-youtubei": "github:retrouser955/discord-player-youtubei",
     "discord.js": "^14.16.3",
     "fast-glob": "^3.3.2",
+    "genius-lyrics": "^4.4.7",
     "google-it": "^1.6.4",
-    "googlevideo": "^2.0.0",
     "happy-dom": "^15.11.6",
     "jintr": "^3.3.1",
     "jsdom": "^26.1.0",
     "mediaplex": "^1.0.0",
     "node-cron": "^3.0.3",
+    "node-fetch": "^3.3.2",
     "radix3": "^1.1.2",
-    "undici": "^7.0.0",
-    "youtubei.js": "^14.0.0",
+    "undici": "^7.10.0",
+    "youtubei.js": "^16.0.1",
     "zod": "^3.23.8"
   },
   "devDependencies": {
     "@types/node": "^20.16.11",
     "ffmpeg-static": "^5.2.0",
     "puppeteer": "^24.10.0",
-    "tsx": "4.8.0",
+    "tsx": "^4.8.0",
     "typescript": "^5.6.3"
   },
   "imports": {
@@ -82,6 +86,9 @@
     ],
     "#proxy": [
       "./build/proxy/index.js"
+    ],
+    "#extractors": [
+      "./build/extractors/index.js"
     ]
   }
 }

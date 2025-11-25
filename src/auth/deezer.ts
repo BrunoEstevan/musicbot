@@ -1,0 +1,1 @@
+export const deezerArl = process.env.DEEZER_ARL as string   

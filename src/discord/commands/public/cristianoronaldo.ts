@@ -23,46 +23,46 @@ new Command({
         await interaction.deferReply();
         const userQuestion = options.getString("question", true);
         
-        // Recuperar contexto de mensagens anteriores do CR7 no canal
+        // Retrieve previous CR7 message context in the channel
         let contextMessages = "";
         if (channel instanceof TextChannel) {
             try {
-                // Busca as últimas 10 mensagens do canal
+                // Fetch the last 10 messages from the channel
                 const messages = await channel.messages.fetch({ limit: 10 });
                 
-                // Filtra apenas mensagens do bot que são respostas do CR7
+                // Filter only bot messages that are CR7 responses
                 const cr7Messages = messages.filter(msg => 
                     msg.author.id === interaction.client.user?.id && 
                     msg.embeds.length > 0 && 
                     msg.embeds[0].author?.name === "Cristiano Ronaldo"
                 );
                 
-                // Construir contexto com as últimas interações
+                // Build context with the latest interactions
                 if (cr7Messages.size > 0) {
-                    contextMessages = "\n\nÚltimas interações no canal (use para contexto):\n";
+                    contextMessages = "\n\nLatest interactions in the channel (use for context):\n";
                     
                     cr7Messages.forEach(msg => {
                         const embed = msg.embeds[0];
-                        // Tenta extrair a pergunta anterior do embed
+                        // Try to extract the previous question from the embed
                         const description = embed.description || "";
-                        const questionMatch = description.match(/\*\*([^*]+) perguntou:\*\* "([^"]+)"/);
+                        const questionMatch = description.match(/\*\*([^*]+) asked:\*\* "([^"]+)"/);
                         
                         if (questionMatch) {
                             const [, prevUser, prevQuestion] = questionMatch;
-                            contextMessages += `${prevUser} perguntou: "${prevQuestion}"\n`;
+                            contextMessages += `${prevUser} asked: "${prevQuestion}"\n`;
                             
-                            // Remove a pergunta da descrição para pegar apenas a resposta
+                            // Remove the question from the description to get only the answer
                             const answer = description.replace(questionMatch[0], "").trim();
-                            contextMessages += `Sua resposta: ${answer.substring(0, 200)}${answer.length > 200 ? "..." : ""}\n\n`;
+                            contextMessages += `Their answer: ${answer.substring(0, 200)}${answer.length > 200 ? "..." : ""}\n\n`;
                         }
                     });
                 }
             } catch (error) {
-                console.error("Erro ao buscar mensagens anteriores:", error);
+                console.error("Error fetching previous messages:", error);
             }
         }
         
-        // Usa a função promptCR7 passando a pergunta, o nome do usuário e o contexto
+        // Use promptCR7 function passing the question, username, and context
        const promptText = await promptCR7(userQuestion + contextMessages, user.username);
         const { response } = await gemini.text.generateContent(promptText);
     
@@ -71,7 +71,7 @@ new Command({
         if (!result.success || !result.text) {
           const embed = createEmbed({
             color: settings.colors.danger,
-            description: "Desculpe, não consegui processar sua pergunta. Tente novamente mais tarde.",
+            description: "Sorry, I couldn't process your question. Please try again later.",
           });
             await interaction.editReply({ embeds: [embed] });
             return;
@@ -83,7 +83,7 @@ new Command({
             texts.push(result.text.slice(i, i + maxLength));
         }
         
-        // Adicionar o avatar do CR7 e nome no embed, incluindo a pergunta do usuário
+        // Add CR7 avatar and name to the embed, including the user's question
         const embed = createEmbed({
             color: settings.colors.success,
             author: {
@@ -92,10 +92,10 @@ new Command({
             thumbnail: {
                 url: "attachment://cr7.jpg"
             },
-            // Mostrar a pergunta do usuário em negrito e depois a resposta
-            description: `**${user.username} perguntou:** "${userQuestion}"\n\n${texts.shift()}`,
+            // Show the user's question in bold and then the answer
+            description: `**${user.username} asked:** "${userQuestion}"\n\n${texts.shift()}`,
             footer: {
-                text: `Respondendo a ${user.username}`
+                text: `Responding to ${user.username}`
             }
         });
         

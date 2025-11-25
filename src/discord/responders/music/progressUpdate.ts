@@ -10,7 +10,7 @@ new Responder({
         
         if (!guild || !member) {
             await interaction.reply({
-                content: "Erro interno do servidor!",
+                content: "Internal server error!",
                 ephemeral: true
             });
             return;
@@ -21,7 +21,7 @@ new Responder({
         
         if (!voiceChannel) {
             await interaction.reply({
-                content: "Você precisa estar em um canal de voz para usar este controle!",
+                content: "You need to be in a voice channel to use this control!",
                 ephemeral: true
             });
             return;
@@ -32,7 +32,7 @@ new Responder({
         
         if (!queue) {
             await interaction.reply({
-                content: "Não há música tocando no momento!",
+                content: "There is no music playing right now!",
                 ephemeral: true
             });
             return;

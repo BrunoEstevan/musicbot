@@ -44,11 +44,17 @@ new Command({
             );
             return;
         }
-        
-        const visibility = options.getString("visibility") ?? "private";
-        const isEphemeral = visibility === "private";
-        
-        const controlsMenu = menus.music.controls(queue, voiceChannel);
-        await interaction.reply({ ...controlsMenu, ephemeral: isEphemeral });
+
+        try {
+            const visibility = options.getString("visibility") ?? "private";
+            const isEphemeral = visibility === "private";
+            await interaction.deferReply({ ephemeral: isEphemeral });
+            const controlsMenu = menus.music.controls(queue, voiceChannel);
+            await interaction.editReply(controlsMenu);
+        } catch (err: any) {
+            interaction.reply(
+                res.danger(`Error opening player: ${err.message}`)
+            );
+        }
     }
-}); 
+});
