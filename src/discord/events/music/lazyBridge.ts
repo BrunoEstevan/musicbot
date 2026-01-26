@@ -3,7 +3,6 @@ import type { HybridYoutubeBridge } from '#extractors';
 
 export function setupLazyBridge(player: Player) {
   let bridgedCount = 0;
-  let totalTracksInBatch = 0;
 
   player.events.on(GuildQueueEvent.AudioTrackAdd, async (queue: GuildQueue, track: Track) => {
     try {
@@ -31,6 +30,11 @@ export function setupLazyBridge(player: Player) {
         (track as any).source = 'youtube';
         (track as any)._bridgedToYoutube = true;
         
+        // Copiar o extractor do Sabr que foi setado no bridge
+        if ((bridged as any).extractor) {
+          (track as any).extractor = (bridged as any).extractor;
+        }
+        
         bridgedCount++;
       }
     } catch {
@@ -38,26 +42,30 @@ export function setupLazyBridge(player: Player) {
     }
   });
 
-  player.events.on(GuildQueueEvent.AudioTracksAdd, (_queue: GuildQueue, tracks: Track[]) => {
-    totalTracksInBatch = tracks.length;
+  player.events.on(GuildQueueEvent.AudioTracksAdd, (_queue: GuildQueue) => {
     bridgedCount = 0;
-    
-    setTimeout(() => {
-      if (totalTracksInBatch > 1 && bridgedCount > 0) {
-        console.log(`[LazyBridge] 🎵 ${bridgedCount}/${totalTracksInBatch} tracks converted to YouTube`);
-      }
-      totalTracksInBatch = 0;
-    }, 2000);
   });
 
-  player.events.on(GuildQueueEvent.PlayerStart, (_q, track) => {
-    const source = (track as any).source || 'unknown';
-    const isBridged = (track as any)._bridgedToYoutube;
+  player.events.on(GuildQueueEvent.PlayerStart, async (queue, track) => {
+    // BUSCAR RELATED TRACKS IMEDIATAMENTE (mesmo com autoplay OFF)
     
-    if (isBridged) {
-      console.log(`[LazyBridge] ▶️ Playing (bridged): ${track.title} | ${track.url}`);
-    } else {
-      console.log(`[LazyBridge] ▶️ Playing: ${track.title} | Source: ${source}`);
+    try {
+      // Tentar buscar com YoutubeSmartExtractor
+      const smartExtractor = Array.from(queue.player.extractors.store.values()).find(
+        (ext) => ext.constructor?.name === 'YoutubeSmartExtractor'
+      );
+      
+      if (smartExtractor && typeof (smartExtractor as any).getRelatedTracks === 'function') {
+        const result = await (smartExtractor as any).getRelatedTracks(track, queue.history);
+        
+        if (result?.tracks && result.tracks.length > 0) {
+          (queue as any)._cachedRelatedTracks = result.tracks;
+        }
+      } 
+    } catch (error) {
+      console.error('[PlayerStart] Erro ao buscar related:', error);
     }
   });
+
+  console.log('[LazyBridge] ✅ Eventos configurados');
 }

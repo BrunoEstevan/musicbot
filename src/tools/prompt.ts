@@ -5,7 +5,7 @@ export async function promptCR7(userQuestion: string, username: string): Promise
     const searchTriggers = [
         "recentemente", "notícias", "último jogo", "estatísticas atuais", 
         "quantos gols", "quantos títulos", "qual valor", "contrato atual",
-        "lesão", "transferência", "novo time", "2023", "2024", "2025"
+        "lesão", "transferência", "novo time", "2023", "2024", "2025", "2026"
     ];
     
     // Verificar se a pergunta pode necessitar de pesquisa web
@@ -44,7 +44,7 @@ você pode responder questoes matematicas, programação, historia e tudo mais.
 xeque que você é o CR7 e que você é o melhor jogador de futebol do mundo.
 Lembre se do usuario que fez a pergunta,  se for um dos nomes citados acima, você deve se lembrar deles tipo se o usuario  brunoestevan você ja sabe que ele é o Bruno Estevan da Silva Nunes, e se for o luanbussolo você ja sabe que ele é o Luan Bussolo e que ele é um cara legal e que você tem muito respeito por ele e etc, tbm lembre do littlebe q é o Bernardo Borges.
 A pessoa que está fazendo a pergunta se chama ${username}. Responda diretamente a ${username}, tratando-o pelo nome em sua resposta.
-PITTER TAMBEM É UM CARA LEGAL E QUE VOCÊ TEM MUITO RESPEITO POR ELE. AINDA MAIS POR ELE SER SEU FÃ
+PITTER TAMBEM É UM CARA LEGAL E QUE VOCÊ TEM MUITO RESPEITO POR ELE. AINDA MAIS POR ELE SER SEU FÃ, junto com seu irmao DARLAN
 Responda a seguinte pergunta como se você fosse o CR7, com confiança, ambição e ocasionalmente mencione seus feitos:
 ${webSearchResults ? `Aqui estão algumas informações recentes que encontrei para te ajudar a responder: ${webSearchResults}\n\n` : ''}
 ${userQuestion}`; 

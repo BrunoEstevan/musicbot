@@ -7,10 +7,11 @@ import { GatewayIntentBits, ActivityType } from "discord.js";
 // import { YoutubeiExtractor } from "discord-player-youtubei";
 import  {SoundCloudExtractor} from "@discord-player/extractor";
 import { SoundCloudclientId } from "auth/soundcloud.js";
+import { Log as YoutubeJsLog } from "youtubei.js";
 // import { DeezerExtractor } from "discord-player-deezer"
 // import { poTokenExtraction } from 'discord-player-youtubei/experimental'
 import { SpotifyExtractor } from "@discord-player/extractor";
-import { spotifyCredentials} from "#auth";
+import { spotifyCredentials,} from "#auth";
 import { spawn } from "child_process";
 // import { SpotifyExtractor } from "discord-player-spotify";
 import { YoutubeSabrExtractor } from 'discord-player-googlevideo';
@@ -21,6 +22,13 @@ import { YoutubeSmartExtractor,  HybridYoutubeBridge} from "#extractors";
 // import { proxyMain } from "#proxy";
 import { setupVoiceStateMonitoring } from "./discord/commands/public/noafk.js";
 import { setupLazyBridge } from './discord/events/music/lazyBridge.js';
+
+// Evita flood de warnings do youtubei.js (ex: TicketEvent changed, etc)
+YoutubeJsLog.setLevel(YoutubeJsLog.Level.ERROR);
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[UNHANDLED_REJECTION]', reason);
+});
 
 // Atualizar credenciais a cada 5 minutos
 // setInterval(updateCredentials, 5 * 60 * 1000);
@@ -37,7 +45,8 @@ import { setupLazyBridge } from './discord/events/music/lazyBridge.js';
       "858859024618487828",
       "1330749640152191076",
       "1366848355061338183",
-      "1440710849357414465"
+      "1440710849357414465",
+      "1177398048314372146"
     ],
   },
   intents: [
@@ -99,14 +108,10 @@ import { setupLazyBridge } from './discord/events/music/lazyBridge.js';
     //     );
     //   } 
     // }
-  await player.extractors.register(YoutubeSabrExtractor, {
+ 
 
-  });
-
-
+  await player.extractors.register(YoutubeSmartExtractor, {});
   await player.extractors.register(YoutubeSabrExtractor, {});
-  await player.extractors.register(YoutubeSmartExtractor, {
-  });
   // });
   // await player.extractors.register(YoutubeiExtractor, {
   //     useServerAbrStream: true,
@@ -158,6 +163,7 @@ import { setupLazyBridge } from './discord/events/music/lazyBridge.js';
 
     await  player.extractors.register(HybridYoutubeBridge, {
     });
+    console.log('[INIT] ✅ HybridYoutubeBridge registrado');
 
     player.extractors.register(SoundCloudExtractor, {
       clientId: SoundCloudclientId,

@@ -2,123 +2,121 @@ import {
   BaseExtractor,
   type ExtractorInfo,
   type ExtractorSearchContext,
+  type ExtractorStreamable,
   type SearchQueryType,
-  Track
+  Track,
+  type GuildQueueHistory,
 } from 'discord-player';
 import {
   Innertube,
-  Platform,
-  type Types,
-  UniversalCache
+  UniversalCache,
 } from 'youtubei.js';
 
-const MAX_SEARCH_RESULTS = 10;
-// aceitar só texto (sem http)
-const isPlainText = (q: string) => !/^https?:\/\//i.test(q);
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
-function setupYoutubeJsEvaluator() {
-  Platform.shim.eval = async (
-    data: Types.BuildScriptResult,
-    env: Record<string, Types.VMPrimative>
-  ) => {
-    const props: string[] = [];
-    if (env.n) props.push(`n: exportedVars.nFunction("${env.n}")`);
-    if (env.sig) props.push(`sig: exportedVars.sigFunction("${env.sig}")`);
-    const code = `${data.output}\nreturn { ${props.join(', ')} }`;
-    return new Function(code)();
-  };
-}
-
-type VideoData = {
-  id: string;
-  title?: { text?: string };
-  author?: { name?: string };
-  duration?: { seconds?: number };
-  thumbnails?: Array<{ url?: string }>;
-  view_count?: { text?: string };
-};
+import { setupYoutubeJsEvaluator } from './youtubeSmart/evaluator.js';
+import { isPlainText } from './youtubeSmart/ids.js';
+import { PoTokenCache } from './youtubeSmart/poTokenCache.js';
+import { createYoutubeAudioStream } from './youtubeSmart/streaming/audioStream.js';
+import { handleYoutubeQuery } from './youtubeSmart/query/handleQuery.js';
+import { getYoutubeRelatedTracks } from './youtubeSmart/query/relatedTracks.js';
 
 export class YoutubeSmartExtractor extends BaseExtractor {
   static override identifier = 'com.github.local.youtube-smart' as const;
   #innertube: Innertube | null = null;
+  #sabrExtractor: any | null = null;
+  #poTokenCache: PoTokenCache | null = null;
+  #disableSabrUntil = 0;
 
   override async activate(): Promise<void> {
     setupYoutubeJsEvaluator();
     this.#innertube = await Innertube.create({
-      cache: new UniversalCache(true, '/tmp/.cache')
+      cache: new UniversalCache(true, join(tmpdir(), 'youtubei-cache'))
     });
+
+    this.#poTokenCache = new PoTokenCache(() => this.#innertube);
+
+    // Garantir que este extractor ganhe do YoutubeSabrExtractor
+    // (assim o stream usa nossa rotação de PoToken)
+    this.priority = 20;
+    
+    // Procurar o YoutubeSabrExtractor para usar getRelatedTracks dele
+    const extractors = Array.from(this.context.store.values());
+    this.#sabrExtractor = extractors.find(
+      (ext) => ext.constructor.name === 'YoutubeSabrExtractor'
+    ) || null;
     
     this.protocols = ['ytsearch', 'youtube', 'ytmsearch'];
   }
 
   override async deactivate(): Promise<void> {
     this.#innertube = null;
+    this.#poTokenCache = null;
   }
 
-  // Só valida texto simples ou prefixos de busca; não valida URLs
+  // Aceita URLs do YouTube e texto simples
   override async validate(query: string, type?: SearchQueryType | null): Promise<boolean> {
     if (type === 'arbitrary') return false;
+    
+    // Aceitar URLs do YouTube (vídeos)
+    if (query.includes('youtube.com/watch') || query.includes('youtu.be/')) return true;
+    
+    // Aceitar playlists do YouTube
+    if (query.includes('youtube.com/playlist') || query.includes('music.youtube.com/playlist')) return true;
+    
+    // Aceitar texto simples
     if (isPlainText(query)) return true;
+    
+    // Aceitar prefixos
     if (query.startsWith('youtube:') || query.startsWith('ytsearch:') || query.startsWith('ytmsearch:')) return true;
+    
     return false;
   }
 
   override async handle(query: string, context: ExtractorSearchContext): Promise<ExtractorInfo> {
     if (!this.#innertube) throw new Error('YoutubeSmartExtractor não inicializado');
-    const clean = query.replace(/^(youtube:|ytsearch:|ytmsearch:)/, '').trim();
 
-    try {
-      const results = await this.#innertube.search(clean, { type: 'video' });
-      const tracks: Track[] = [];
-      for (const video of results.videos.slice(0, MAX_SEARCH_RESULTS)) {
-        if (!('id' in video)) continue;
-        const vd = video as VideoData;
-        const t = this.#createTrackFromVideoData(vd, context.requestedBy, video);
-        // Não fixe extractor aqui; deixe o DP escolher (Sabr) pelo URL
-        tracks.push(t);
-      }
-      return this.createResponse(null, tracks);
-    } catch (e) {
-      console.error('[YoutubeSmartExtractor] Falha busca:', e);
-      return this.createResponse();
-    }
-  }
-
-  // Não implementa stream: como não setamos track.extractor = this,
-  // o discord-player escolherá o extractor registrado (Sabr) para stream.
-
-  override async getRelatedTracks(): Promise<ExtractorInfo> {
-    // Opcional: pode deixar vazio ou implementar com innertube se quiser.
-    return this.createResponse();
-  }
-
-  #createTrackFromVideoData(
-    videoData: VideoData,
-    requestedBy: ExtractorSearchContext['requestedBy'],
-    raw: unknown
-  ): Track {
-    const seconds = videoData.duration?.seconds || 0;
-    const h = Math.floor(seconds / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    const s = seconds % 60;
-    const duration = h > 0
-      ? `${h}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`
-      : `${m}:${s.toString().padStart(2,'0')}`;
-
-    const track = new Track(this.context.player, {
-      title: videoData.title?.text || 'Desconhecido',
-      author: videoData.author?.name || 'Desconhecido',
-      url: `https://youtube.com/watch?v=${videoData.id}`,
-      duration,
-      thumbnail: videoData.thumbnails?.[0]?.url,
-      views: Number.parseInt(videoData.view_count?.text?.replace(/\D/g, '') || '0', 10),
-      requestedBy,
-      source: 'youtube',
-      raw
+    const { playlist, tracks } = await handleYoutubeQuery({
+      innertube: this.#innertube,
+      query,
+      context,
+      player: this.context.player,
+      attachExtractor: (t) => ((t as any).extractor = this)
     });
 
-    // Importante: NÃO setar track.extractor = this;
-    // Assim o DP usará o YoutubeSabrExtractor para stream.
-    return track;
+    return this.createResponse(playlist, tracks);
+  }
+  override async getRelatedTracks(track: Track, history: GuildQueueHistory): Promise<ExtractorInfo> {
+    if (!this.#innertube) {
+      console.error('[YoutubeSmartExtractor] Innertube não inicializado');
+      return this.createResponse();
+    }
+
+    const tracks = await getYoutubeRelatedTracks({
+      innertube: this.#innertube,
+      sabrExtractor: this.#sabrExtractor,
+      track,
+      history,
+      player: this.context.player,
+      attachExtractor: (t) => ((t as any).extractor = this)
+    });
+
+    return this.createResponse(null, tracks);
+  }
+
+  override async stream(track: Track): Promise<ExtractorStreamable> {
+    if (!this.#innertube) throw new Error('YoutubeSmartExtractor não inicializado');
+    if (!this.#poTokenCache) throw new Error('YoutubeSmartExtractor PoTokenCache não inicializado');
+
+    return createYoutubeAudioStream({
+      innertube: this.#innertube,
+      poTokenCache: this.#poTokenCache,
+      trackUrl: track.url,
+      disableSabrUntil: {
+        get: () => this.#disableSabrUntil,
+        set: (v) => (this.#disableSabrUntil = v)
+      }
+    });
   }
 }

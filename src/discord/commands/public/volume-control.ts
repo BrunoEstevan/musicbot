@@ -71,12 +71,16 @@ new Command({
                 await handleUserAction(interaction, targetUser, action);
             } else if (action === 'show_status') {
                 await handleShowStatus(interaction, voiceChannel);
+            } else {
+                await interaction.reply({ content: "Ação inválida.", ephemeral: false });
             }
         } catch (error: unknown) {
             console.error("Erro ao controlar voz:", error);
             const errorMessage = error instanceof Error ? error.message : "Erro desconhecido";
             await interaction.reply({ content: `Ocorreu um erro: ${errorMessage}`, ephemeral: false });
         }
+
+        return;
     }
 });
 

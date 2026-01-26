@@ -10,3 +10,5 @@ export const spotifyCredentials : SpotifyCredentialsTypes = {
      clientSecret : process.env.SPOTIFY_CLIENT_SECRET as string
 }
      
+
+

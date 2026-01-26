@@ -18,6 +18,7 @@
     "@google/generative-ai": "^0.24.1",
     "@huggingface/transformers": "^3.5.1",
     "@magicyan/discord": "^1.2.2",
+    "@napi-rs/canvas": "^0.1.88",
     "axios": "^1.9.0",
     "bgutils-js": "^3.1.0",
     "chalk": "^5.3.0",
@@ -25,9 +26,8 @@
     "consola": "^3.2.3",
     "discord-player": "^7.1.0",
     "discord-player-deezer": "^2.5.0",
-    "discord-player-googlevideo": "^0.1.2",
+    "discord-player-googlevideo": "^0.2.1",
     "discord-player-spotify": "^1.1.7",
-    "discord-player-youtubei": "github:retrouser955/discord-player-youtubei",
     "discord.js": "^14.16.3",
     "fast-glob": "^3.3.2",
     "genius-lyrics": "^4.4.7",
@@ -44,6 +44,7 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@types/jsdom": "^27.0.0",
     "@types/node": "^20.16.11",
     "ffmpeg-static": "^5.2.0",
     "puppeteer": "^24.10.0",

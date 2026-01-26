@@ -8,6 +8,7 @@ import {
 } from "discord-player";
 import { SpotifyExtractor } from "@discord-player/extractor";
 import { YoutubeSabrExtractor } from "discord-player-googlevideo";
+import { YoutubeSmartExtractor } from "./YoutubeSmartExtractor.js";
 
 export interface BridgeSearchOptions {
   artist?: string;
@@ -16,14 +17,13 @@ export interface BridgeSearchOptions {
 }
 
 
-  // Hybrid bridge que usa lógica avançada de busca (estilo youtubei)
-  // mas executa via googlevideo (mais estável)
- 
 export class HybridYoutubeBridge extends BaseExtractor {
   static override identifier = "com.musicbot.hybrid-youtube-bridge";
 
+  private engines = QueryType.YOUTUBE || QueryType.YOUTUBE_VIDEO || QueryType.YOUTUBE_SEARCH;
   private spotifyExt!: SpotifyExtractor;
   private youtubeExt!: YoutubeSabrExtractor;
+  private smartYoutubeExt?: YoutubeSmartExtractor;
   private bridgeCache = new Map<string, Track>();
 
   override async activate(): Promise<void> {
@@ -40,6 +40,13 @@ export class HybridYoutubeBridge extends BaseExtractor {
         (ext as any).identifier === YoutubeSabrExtractor.identifier ||
         ext.constructor.name === "YoutubeSabrExtractor"
     ) as YoutubeSabrExtractor | undefined as any;
+
+    // Preferir o SmartExtractor para streaming (tem rotação de PoToken)
+    this.smartYoutubeExt = extractors.find(
+      (ext) =>
+        (ext as any).identifier === (YoutubeSmartExtractor as any).identifier ||
+        ext.constructor?.name === "YoutubeSmartExtractor"
+    ) as YoutubeSmartExtractor | undefined;
 
     if (!this.spotifyExt) {
       throw new Error(
@@ -93,7 +100,8 @@ export class HybridYoutubeBridge extends BaseExtractor {
                     title: spotifyTrack.title,
                     author: spotifyTrack.author,
                     duration: spotifyTrack.duration,
-                    url: spotifyTrack.url
+                    url: spotifyTrack.url,
+                    thumbnail: spotifyTrack.thumbnail
                 };
 
           return lazyTrack;
@@ -171,6 +179,10 @@ export class HybridYoutubeBridge extends BaseExtractor {
           },
         });
 
+        // Associar ao SmartExtractor quando disponível (stream com rotação PoToken)
+        // Fallback para o SABR extractor antigo se o Smart não estiver registrado.
+        (bestMatch as any).extractor = this.smartYoutubeExt ?? this.youtubeExt;
+
         this.bridgeCache.set(cacheKey, bestMatch);
         bestMatch.title = spotifyTrack.title;
         bestMatch.author = spotifyTrack.author;
@@ -213,13 +225,12 @@ export class HybridYoutubeBridge extends BaseExtractor {
   ): Promise<Track[]> {
     try {
       const result = await this.context.player.search(query, {
-        searchEngine: QueryType.YOUTUBE,
+        searchEngine: this.engines,
         requestedBy: context.requestedBy ?? undefined,
       });
 
       return result.tracks.slice(0, 10);
     } catch (err: any) {
-      console.warn(`[HybridBridge] YouTube search failed: ${err.message}`);
       return [];
     }
   }
@@ -298,20 +309,20 @@ export class HybridYoutubeBridge extends BaseExtractor {
       }
 
       if (/\b(official|audio|video|topic|vevo)\b/i.test(ytTitle)) {
-        score += 10;
+        score += 20;
       }
       if (
         /\b(topic|vevo|records|official|provided to youtube by)\b/i.test(
           ytAuthor + " " + ytTitle
         )
       ) {
-        score += 15;
+        score += 30;
       }
       if (ytAuthor.endsWith('- topic') || ytAuthor.endsWith(' topic')) {
-        score += 25;
+        score += 40;
       }
       if (/\b(cover|remix|live|acoustic|piano|guitar|karaoke|instrumental|mashup|slowed|reverb|sped up|nightcore)\b/i.test(ytTitle)) {
-        score -= 60;
+        score -= 65;
       }
       if (
         /\b(lyric|letra|version|versao|extended|radio edit)\b/i.test(ytTitle)

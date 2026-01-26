@@ -12,7 +12,7 @@ const safetySettings: SafetySetting[] = [
 ];
 
 export const gemini = {
-    text: genAI.getGenerativeModel({model: "gemini-2.5-flash-preview-05-20", safetySettings}),
+    text: genAI.getGenerativeModel({model: "gemini-3-flash-preview", safetySettings}),
     getText(response: EnhancedGenerateContentResponse){
         try {
             return { success: true, text: response.text() };

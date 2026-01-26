@@ -6,6 +6,7 @@ declare module 'googlevideo/sabr-stream' {
   export class SabrStream extends EventEmitter {
     constructor(options: any);
     start(opts: Record<string, unknown>): Promise<SabrStartResult>;
+    setPoToken(poToken: string): void;
     abort(): void;
   }
 }

@@ -72,6 +72,7 @@ new Command({
         if (!targetMember) {
             return interaction.reply(
                 res.danger(`Não foi possível encontrar o usuário ${targetUser.username} no servidor.`)
+                
             );
         }        // Verificamos apenas se o bot tem permissões para alterar cargos
         if (!guild.members.me?.permissions.has(PermissionFlagsBits.ManageRoles)) {
@@ -143,8 +144,9 @@ async function handleAdminPromotion(
     if (!adminRoles.size) {
         // Se não houver cargo admin, criar um
         await interaction.reply(
-            res.success("Não foi encontrado um cargo de administrador. Criando um novo cargo...")
-        );
+            res.success("Não foi encontrado um cargo de administrador. Criando um novo cargo..."),
+            
+        ) ;
         replied = true;
         
         try {
@@ -160,7 +162,7 @@ async function handleAdminPromotion(
                 reason: "Criado para promover usuário a administrador"
             });
             
-            adminRole = newRole;
+           adminRole = newRole;
             await interaction.followUp(
                 res.success(`Cargo "Administrador" criado com sucesso.`)
             );

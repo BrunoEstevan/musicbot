@@ -498,9 +498,9 @@ new Command({
       }
 
       enginesToTryBase.push(
-        QueryType.YOUTUBE_VIDEO,
         QueryType.YOUTUBE,
         QueryType.YOUTUBE_PLAYLIST,
+        QueryType.YOUTUBE_VIDEO,
         QueryType.YOUTUBE_SEARCH,
         QueryType.SPOTIFY_SEARCH,
         "deezer",
@@ -813,6 +813,11 @@ new Command({
         let autoPlayModeToSet: QueueRepeatMode;
         let modeName = "";
 
+        console.log('\n[AUTOPLAY CMD] ====================');
+        console.log('[AUTOPLAY CMD] Guild:', guild.id);
+        console.log('[AUTOPLAY CMD] RepeatMode atual:', queue.repeatMode);
+        console.log('[AUTOPLAY CMD] Comando:', mode);
+
         if (mode === "auto") {
           if (queue.repeatMode === QueueRepeatMode.AUTOPLAY) {
             interaction.editReply(res.danger("Autoplay is already enabled!"));
@@ -848,6 +853,13 @@ new Command({
           return;
         }
         queue.setRepeatMode(autoPlayModeToSet);
+        
+        console.log('[AUTOPLAY CMD] ✅ RepeatMode setado para:', autoPlayModeToSet);
+        console.log('[AUTOPLAY CMD] Novo RepeatMode:', queue.repeatMode);
+        console.log('[AUTOPLAY CMD] Track atual:', queue.currentTrack?.title);
+        console.log('[AUTOPLAY CMD] Extractor da track:', (queue.currentTrack as any)?.extractor?.constructor?.name || 'NONE');
+        console.log('[AUTOPLAY CMD] ====================\n');
+        
         interaction.editReply(
           res.success(
             `${modeName}.` +

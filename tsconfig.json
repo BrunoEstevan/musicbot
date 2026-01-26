@@ -6,7 +6,7 @@
 		"skipLibCheck": true,
 		"resolveJsonModule": true,
 		"strict": true,
-		"ignoreDeprecations": "6.0",
+		"ignoreDeprecations": "5.0",
 		// Language and environment options
 		"lib": ["ESNext"],
 		"target": "ESNext",

@@ -1,6 +1,6 @@
 import { Command } from "#base";
 import { res } from "#functions";
-import { ApplicationCommandOptionType, ChatInputCommandInteraction, GuildMember } from "discord.js";
+import { ApplicationCommandOptionType, ChatInputCommandInteraction } from "discord.js";
 import { Client as GeniusClient } from "genius-lyrics";
 import fetch from "node-fetch";
 
@@ -30,7 +30,7 @@ new Command({
     }
   ],
   async run(interaction: ChatInputCommandInteraction) {
-    const { guild, member, client, options } = interaction;
+    const { guild, client, options } = interaction;
 
     if (!guild) return interaction.reply(res.danger("Este comando só pode ser usado em servidores!"));
 
@@ -78,6 +78,8 @@ new Command({
       for (let i = 1; i < chunks.length; i++) {
         await interaction.followUp({ content: chunks[i], ephemeral: true });
       }
+
+      return;
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Erro desconhecido";
       console.error("[lyrics] erro:", error);
