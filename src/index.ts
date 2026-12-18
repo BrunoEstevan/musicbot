@@ -3,7 +3,6 @@ import { GatewayIntentBits, ActivityType } from "discord.js";
 import { Log as YoutubeJsLog } from "youtubei.js";
 import { spawn } from "node:child_process";
 import { initializePlayer } from "./music/player.js";
-import { setupVoiceStateMonitoring } from "./moderation/voice.js";
 
 YoutubeJsLog.setLevel(YoutubeJsLog.Level.ERROR);
 
@@ -39,7 +38,6 @@ await bootstrapApp({
       type: ActivityType.Custom,
     });
     console.log("Bot online", client.user.tag);
-    setupVoiceStateMonitoring(client);
   }
 });
 

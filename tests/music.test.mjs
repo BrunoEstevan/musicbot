@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { QueueRepeatMode as Mode, Track, GuildQueueEvent } from "discord-player";
 import { EventEmitter } from "node:events";
 import { setPaused, skip } from "../build/music/playback.js";
-import { voiceProtection } from "../build/moderation/voice.js";
 import { musicOptions } from "../build/discord/music/options.js";
 
 for (const key of ["BOT_TOKEN", "GOOGLE_CSE_ID", "GEMINI_API_KEY", "GOOGLE_API_KEY"]) process.env[key] = "offline";
@@ -73,12 +72,6 @@ test("botao skip usa uma resposta inicial e um aviso adicional", async () => {
   assert.equal(q.repeatMode, Mode.AUTOPLAY);
 });
 
-test("protecoes de voz independentes por servidor", () => {
-  voiceProtection("a").protectedUsers.add("person");
-  voiceProtection("a").userLastChannels.set("person", "channel");
-  assert.equal(voiceProtection("b").protectedUsers.has("person"), false);
-  assert.equal(voiceProtection("b").userLastChannels.get("person"), undefined);
-});
 
 test("YouTube Music e ordem das fontes", () => {
   assert.equal(normalizeQuery("https://music.youtube.com/watch?v=e_DTZHiJaBk&list=1"),

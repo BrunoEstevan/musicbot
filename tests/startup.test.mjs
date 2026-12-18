@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { Client } from "discord.js";
 import { SpotifyExtractor, SoundCloudExtractor } from "@discord-player/extractor";
 import { YoutubeSabrExtractor } from "discord-player-googlevideo";
@@ -42,5 +43,9 @@ test("inicializa extratores e carrega os comandos antes do login", async t => {
     } } } },
     addMessage() {}
   });
-  assert.deepEqual(names.sort(), ["cris","lyrics","modchange","music","musicplayer","noafk","regiao","restart","voice-control"]);
+  const expected = ["lyrics", "music", "musicplayer", "regiao", "restart", "voice-control"];
+  for (const [file, name] of [["cristianoronaldo", "cris"], ["modchange", "modchange"], ["noafk", "noafk"]]) {
+    if (existsSync(new URL(`../src/discord/commands/public/${file}.ts`, import.meta.url))) expected.push(name);
+  }
+  assert.deepEqual(names.sort(), expected.sort());
 });

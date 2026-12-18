@@ -4,12 +4,12 @@
 /discloud
 /deprecated
 /node_modules
+/.verification
 
 # Files
 /.env
 /.env.dev
 /.env.development
-/package-lock.json
 
 # Config files
 /firebase.json
@@ -20,3 +20,12 @@
 *.exe
 *.db
 *.development.json
+
+# Comandos e serviços pessoais mantidos apenas nesta máquina
+/src/discord/commands/public/cristianoronaldo.ts
+/src/discord/commands/public/modchange.ts
+/src/discord/commands/public/ping.ts
+/src/discord/commands/public/noafk.ts
+/src/moderation/
+/tests/moderation.test.mjs
+/tests/voice.test.mjs
