@@ -8,14 +8,14 @@ type CommandType = Exclude<ApplicationCommandType, ApplicationCommandType.Primar
 
 type ContextName<N> = N extends "" ? never : N;
 
-type SlashName<N> = 
+type SlashName<N> =
 	N extends "" ? never :
 	N extends `${string} ${string}` ? never :
-	N extends string 
-		? N extends Lowercase<N> ? N : never 
+	N extends string
+		? N extends Lowercase<N> ? N : never
 		: never;
 
-type CommandProps<N, D, T> = 
+type CommandProps<N, D, T> =
 	T extends ApplicationCommandType.ChatInput ? ChatInputApplicationCommandData & {
 		name: SlashName<N>;
 		run(interaction: ChatInputCommandInteraction<Cache<D>>): void;
@@ -31,7 +31,7 @@ type CommandProps<N, D, T> =
 	} : never;
 
 type CommandData<N, T extends CommandType, D> = CommandProps<N, D, T> & {
-	name: N; dmPermission?: D; 
+	name: N; dmPermission?: D;
 	type?: T; global?: boolean;
 }
 
@@ -63,7 +63,7 @@ export class Command<
 		const { addMessage, client, guilds, defaultMemberPermissions } = options;
 
 		if (defaultMemberPermissions){
-			Command.commands.forEach(command => 
+			Command.commands.forEach(command =>
 				command.defaultMemberPermissions??=defaultMemberPermissions
 			);
 		}
@@ -93,15 +93,15 @@ export class Command<
 			);
 		Command.commands.clear();
 	}
-	public static onCommand(interaction: CommandInteraction) {
+	public static async onCommand(interaction: CommandInteraction) {
 		const command = Command.handlers.get(interaction.commandName);
 		if (!command) return;
-		command.run(interaction as never);
+		await command.run(interaction as never);
 	}
-	public static onAutocomplete(interaction: AutocompleteInteraction) {
+	public static async onAutocomplete(interaction: AutocompleteInteraction) {
 		const command = Command.handlers.get(interaction.commandName);
 		if (!command || !command.autocomplete) return;
-		command.autocomplete(interaction);
+		await command.autocomplete(interaction);
 	}
 	public static loadLogs() {
 		for (const [name] of Command.commands) {

@@ -21,14 +21,14 @@ interface BootstrapAppOptions extends Partial<ClientOptions> {
 	},
 	/**
 	 * A list of paths that will be imported to load the project's structure classes
-	 * 
+	 *
 	 * The paths are relative to the **workdir** folder
 	 */
     directories?: string[];
     /** Send load logs in terminal */
     loadLogs?: boolean;
     /** Run before load directories */
-    beforeLoad?(client: Client): void
+    beforeLoad?(client: Client): void | Promise<void>
     /** Run when client is ready */
     whenReady?(client: Client<true>): void;
 }
@@ -39,8 +39,11 @@ export async function bootstrapApp<O extends BootstrapAppOptions>(options: O): P
         });
     }
     const client = createClient(process.env.BOT_TOKEN, options);
+    process.on("uncaughtException", err => reportError(err, client));
+    process.on("unhandledRejection", err => reportError(err, client));
+    await options.beforeLoad?.(client);
     await loadDirectories(options);
-    
+
     console.log();
     log.success(spaceBuilder("📦",
         `${ck.hex("#5865F2").underline("discord.js")} ${ck.yellow(djsVersion)}`,
@@ -49,7 +52,7 @@ export async function bootstrapApp<O extends BootstrapAppOptions>(options: O): P
     ));
 
     Event.register(client);
-    client.login();
+    await client.login();
     return client;
 }
 type LoadDirsOptions = Pick<BootstrapAppOptions, "workdir" | "directories" | "loadLogs">;
@@ -60,7 +63,7 @@ async function loadDirectories(options: LoadDirsOptions) {
         `!./discord/base/*`, `./discord/${pattern}`,
         directories.map(p => p.replaceAll("\\", "/")).map(p => `./${p}/${pattern}`)
     ].flat();
-    
+
     const paths: string[] = await glob(patterns, { absolute: true, cwd: workdir });
     await Promise.all(paths.map(path => import(`file://${path}`)));
 
@@ -76,9 +79,9 @@ function createClient(token: string, options: BootstrapAppOptions): Client {
     }));
     client.token=token;
 
-    if (options.beforeLoad) options.beforeLoad(client);
 
-    client.on("ready", async (client) => {
+
+    client.once("ready", async (client) => {
         const messages: string[] = [];
         const addMessage = (text: string) => messages.push(text);
         await client.guilds.fetch().catch(() => null);
@@ -95,18 +98,23 @@ function createClient(token: string, options: BootstrapAppOptions): Client {
         }
         log.log(ck.greenBright(`➝ Online as ${ck.hex("#57F287").underline(client.user.username)}`));
         for(const message of messages) log.log(ck.green(` ${message}`));
-        
-        process.on("uncaughtException", err => onError(err, client));
-        process.on("unhandledRejection", err => onError(err, client));
-        
+
+
         options.whenReady?.(client);
     });
     client.on("interactionCreate", async (interaction) => {
-        switch(true){
-            case interaction.isAutocomplete(): Command.onAutocomplete(interaction); return;
-            case interaction.isCommand(): Command.onCommand(interaction); return;
-            default: Responder.onInteraction(interaction); return;
+        try {
+            if (interaction.isAutocomplete()) await Command.onAutocomplete(interaction);
+            else if (interaction.isCommand()) await Command.onCommand(interaction);
+            else await Responder.onInteraction(interaction);
+        } catch (error) {
+            reportError(error, client);
         }
     });
     return client;
+}
+
+function reportError(error: unknown, client: Client) {
+    if (client.isReady()) void onError(error, client).catch(err => log.error(err));
+    else log.error(error instanceof Error ? error.stack : String(error));
 }

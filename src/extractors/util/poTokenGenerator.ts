@@ -168,6 +168,7 @@ async function initBotguard(innertube: Innertube, force = false) {
   if (initializing) return initializing;
 
   initializing = (async () => {
+    console.log('[PoToken] Inicializando BotGuard...');
     setupDOM(innertube.session.context.client.userAgent || USER_AGENT);
 
     const res = await innertube.getAttestationChallenge(
@@ -175,7 +176,11 @@ async function initBotguard(innertube: Innertube, force = false) {
     );
 
     const challenge = res?.bg_challenge;
-    if (!challenge) throw new Error("No BotGuard challenge");
+    if (!challenge) {
+      console.error('[PoToken] Nenhum BotGuard challenge recebido! Resposta:', JSON.stringify(res).substring(0, 200));
+      throw new Error("No BotGuard challenge");
+    }
+    console.log('[PoToken] BotGuard challenge recebido, program length:', challenge.program?.length ?? 0);
 
     const scriptUrl =
       challenge.interpreter_url
@@ -210,10 +215,12 @@ async function initBotguard(innertube: Innertube, force = false) {
     });
 
     const token = ((await it.json()) as any)?.[0];
+    console.log('[PoToken] IntegrityToken obtido:', token ? 'OK (length: ' + token.length + ')' : 'FALHOU');
     webPoMinter = await BG.WebPoMinter.create(
       { integrityToken: token },
       webPoSignalOutput
     );
+    console.log('[PoToken] WebPoMinter criado com sucesso');
 
     return webPoMinter;
   })().finally(() => (initializing = null));

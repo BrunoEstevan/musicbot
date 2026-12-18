@@ -1,3 +1,4 @@
+import { YoutubeSabrExtractor } from 'discord-player-googlevideo';
 import {
   BaseExtractor,
   type ExtractorInfo,
@@ -25,28 +26,27 @@ import { getYoutubeRelatedTracks } from './youtubeSmart/query/relatedTracks.js';
 export class YoutubeSmartExtractor extends BaseExtractor {
   static override identifier = 'com.github.local.youtube-smart' as const;
   #innertube: Innertube | null = null;
-  #sabrExtractor: any | null = null;
+  private get sabrExtractor() {
+    // O player registra o extrator SABR depois deste.
+    return this.context.store.get(YoutubeSabrExtractor.identifier);
+  }
   #poTokenCache: PoTokenCache | null = null;
-  #disableSabrUntil = 0;
 
   override async activate(): Promise<void> {
     setupYoutubeJsEvaluator();
+    console.log('[YoutubeSmartExtractor] Criando Innertube...');
     this.#innertube = await Innertube.create({
       cache: new UniversalCache(true, join(tmpdir(), 'youtubei-cache'))
-    });
+      // player_id: '9f4cc5e4'
+    } as any);
+    console.log('[YoutubeSmartExtractor] Innertube criado com sucesso');
+    console.log('[YoutubeSmartExtractor] Player signature_timestamp:', this.#innertube.session.player?.signature_timestamp);
+    console.log('[YoutubeSmartExtractor] Client:', this.#innertube.session.context.client.clientName, this.#innertube.session.context.client.clientVersion);
 
     this.#poTokenCache = new PoTokenCache(() => this.#innertube);
 
-    // Garantir que este extractor ganhe do YoutubeSabrExtractor
-    // (assim o stream usa nossa rotação de PoToken)
+    // Priorizar a busca personalizada.
     this.priority = 20;
-    
-    // Procurar o YoutubeSabrExtractor para usar getRelatedTracks dele
-    const extractors = Array.from(this.context.store.values());
-    this.#sabrExtractor = extractors.find(
-      (ext) => ext.constructor.name === 'YoutubeSabrExtractor'
-    ) || null;
-    
     this.protocols = ['ytsearch', 'youtube', 'ytmsearch'];
   }
 
@@ -95,7 +95,7 @@ export class YoutubeSmartExtractor extends BaseExtractor {
 
     const tracks = await getYoutubeRelatedTracks({
       innertube: this.#innertube,
-      sabrExtractor: this.#sabrExtractor,
+      sabrExtractor: this.sabrExtractor,
       track,
       history,
       player: this.context.player,
@@ -107,16 +107,18 @@ export class YoutubeSmartExtractor extends BaseExtractor {
 
   override async stream(track: Track): Promise<ExtractorStreamable> {
     if (!this.#innertube) throw new Error('YoutubeSmartExtractor não inicializado');
+    const sabr = this.sabrExtractor;
+    if (sabr) return sabr.stream(track);
+
     if (!this.#poTokenCache) throw new Error('YoutubeSmartExtractor PoTokenCache não inicializado');
+
+    console.log('[YoutubeSmartExtractor] stream() chamado para:', track.title, '|', track.url);
+    console.log('[YoutubeSmartExtractor] Extractor atribuído à track:', (track as any).extractor?.constructor?.name ?? 'N/A');
 
     return createYoutubeAudioStream({
       innertube: this.#innertube,
       poTokenCache: this.#poTokenCache,
-      trackUrl: track.url,
-      disableSabrUntil: {
-        get: () => this.#disableSabrUntil,
-        set: (v) => (this.#disableSabrUntil = v)
-      }
+      trackUrl: track.url
     });
   }
 }

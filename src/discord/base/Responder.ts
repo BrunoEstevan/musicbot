@@ -35,9 +35,9 @@ export type ResponderInteraction<Type extends ResponderType, Cache extends Cache
     [ResponderType.All]: MessageComponentInteraction<Cache> | ModalSubmitInteraction<Cache>
 }[Type]
 
-type ResolveParams<Path, Parsed> = 
-    Parsed extends { [x: string | number | symbol]: any } 
-        ? Parsed 
+type ResolveParams<Path, Parsed> =
+    Parsed extends { [x: string | number | symbol]: any }
+        ? Parsed
         : Params<Path>;
 
 interface ResponderData<Path, Type extends ResponderType, Parsed, Cache extends CacheType> {
@@ -61,13 +61,13 @@ export class Responder<Path extends string, Type extends ResponderType, Schema, 
         Responder.logs.set(data.type, log);
     }
     private static getResponderType(interaction: ResponderInteraction<ResponderType, CacheType>){
-        return interaction.isButton() ? ResponderType.Button : 
-        interaction.isStringSelectMenu() ? ResponderType.StringSelect : 
-        interaction.isChannelSelectMenu() ? ResponderType.ChannelSelect : 
-        interaction.isRoleSelectMenu() ? ResponderType.RoleSelect : 
-        interaction.isUserSelectMenu() ? ResponderType.UserSelect : 
-        interaction.isMentionableSelectMenu() ? ResponderType.MentionableSelect : 
-        interaction.isModalSubmit() && interaction.isFromMessage() ? ResponderType.ModalComponent : 
+        return interaction.isButton() ? ResponderType.Button :
+        interaction.isStringSelectMenu() ? ResponderType.StringSelect :
+        interaction.isChannelSelectMenu() ? ResponderType.ChannelSelect :
+        interaction.isRoleSelectMenu() ? ResponderType.RoleSelect :
+        interaction.isUserSelectMenu() ? ResponderType.UserSelect :
+        interaction.isMentionableSelectMenu() ? ResponderType.MentionableSelect :
+        interaction.isModalSubmit() && interaction.isFromMessage() ? ResponderType.ModalComponent :
         interaction.isModalSubmit() ? ResponderType.Modal : undefined;
     }
     public static async onInteraction(interaction: MessageComponentInteraction | ModalSubmitInteraction){
@@ -89,10 +89,10 @@ export class Responder<Path extends string, Type extends ResponderType, Schema, 
         if (handler.params){
             if (handler.parse){
                 const params = handler.parse(handler.params, interaction);
-                handler.params = isPromise(params) ? await params : params; 
+                handler.params = isPromise(params) ? await params : params;
             }
         } else handler.params = {};
-        handler.run(interaction, handler.params);
+        await handler.run(interaction, handler.params);
     }
     private static findHandler(router: ResponderRouter | undefined, type: ResponderType, customId: string): MatchedRoute<ResponderDataGeneric> | null {
         if (!router) return null;
@@ -126,23 +126,23 @@ export class Responder<Path extends string, Type extends ResponderType, Schema, 
         switch(type){
             case ResponderType.StringSelect: case ResponderType.ChannelSelect:
             case ResponderType.UserSelect: case ResponderType.MentionableSelect:
-            case ResponderType.RoleSelect: 
+            case ResponderType.RoleSelect:
                 type = ResponderType.Select; break;
             case ResponderType.Select:
-            case ResponderType.Button: 
+            case ResponderType.Button:
                 type = ResponderType.Row; break;
-            case ResponderType.ModalComponent: 
+            case ResponderType.ModalComponent:
                 type = ResponderType.Modal; break;
             case ResponderType.Row:
-            case ResponderType.Modal: 
+            case ResponderType.Modal:
                 type = ResponderType.All; break;
-            case ResponderType.All: 
+            case ResponderType.All:
                 return undefined;
         }
         return Responder.routers.get(type) ?? Responder.findRouter(type);
     }
     private static options: ResponderHandlerOptions = {};
-    public static setup(options: ResponderHandlerOptions){ 
+    public static setup(options: ResponderHandlerOptions){
         Responder.options = options;
     }
     public static loadLogs(){
@@ -153,12 +153,12 @@ export class Responder<Path extends string, Type extends ResponderType, Schema, 
                     spaceBuilder(u.greenBright(type),u.blue(customId),"responder loaded!")
                 ));
             }
-        } 
+        }
         Responder.logs.clear();
     }
 }
 
-type CheckRoute<R> = 
+type CheckRoute<R> =
     R extends `/${string}` ? never :
     R extends `${string}/` ? never :
     R extends `:${string}` ? never :
@@ -166,15 +166,15 @@ type CheckRoute<R> =
     R extends `*${string}` ? never :
     R
 
-type ExtractParam<Seg> = 
+type ExtractParam<Seg> =
     Seg extends `:${infer Param}` ? Param :
     Seg extends `**:${infer Param}` ? Param :
     Seg extends "**" ? "_" :
-    Seg extends "*" ? `_${number}` : 
+    Seg extends "*" ? `_${number}` :
     never;
 
-type GetParams<Route> = 
-    Route extends `${infer Seg}/${infer Rest}` 
+type GetParams<Route> =
+    Route extends `${infer Seg}/${infer Rest}`
         ? ExtractParam<Seg> | GetParams<Rest>
         : ExtractParam<Route>;
 

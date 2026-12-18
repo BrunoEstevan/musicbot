@@ -143,6 +143,11 @@ export async function handleYoutubeQuery(args: {
   // Busca normal por texto
   const clean = query.replace(/^(youtube:|ytsearch:|ytmsearch:)/, '').trim();
 
+  if (!clean) {
+    console.warn('[YoutubeSmartExtractor] Query vazia após limpeza, ignorando busca');
+    return { playlist: null, tracks: [] };
+  }
+
   try {
     const results = await innertube.search(clean, { type: 'video' });
     const tracks: Track[] = [];

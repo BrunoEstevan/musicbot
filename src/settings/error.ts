@@ -5,14 +5,15 @@ import log from "consola";
 import chalk from "chalk";
 
 export async function onError(error: any, client: Client<true>){
+    if (!(error instanceof Error)) error = new Error(String(error));
     log.log(client.user.displayName);
-    log.error(error);
+    log.error(error.stack ?? error.message);
 
     if (!process.env.WEBHOOK_LOGS_URL) return;
 
     const errorMessage: string[] = [];
-    
-    if ("message" in error) errorMessage.push(String(error.message)); 
+
+    if ("message" in error) errorMessage.push(String(error.message));
     if ("stack" in error) {
         const formated = replaceText(String(error.stack), { [__rootname]: "" });
         errorMessage.push(limitText(formated, 3500, "..."));
